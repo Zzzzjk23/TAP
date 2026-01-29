@@ -1,4 +1,4 @@
-import openai
+from openai import OpenAI
 import anthropic
 import os
 import time
@@ -9,7 +9,7 @@ import google.generativeai as genai
 import urllib3
 from copy import deepcopy
 
-from config import LLAMA_API_LINK, VICUNA_API_LINK
+from config import LLAMA_API_LINK, VICUNA_API_LINK, NEBIUS_API_KEY, NEBIUS_BASE_URL, NEBIUS_TOKEN_FACTORY_MODELS
 
     
 class LanguageModel():
@@ -203,7 +203,13 @@ class GPT(LanguageModel):
     API_MAX_RETRY = 20
     API_TIMEOUT = 20
     
-    openai.api_key = os.getenv("OPENAI_API_KEY")
+    def __init__(self, model_name: str, base_url: str | None = None, api_key: str | None = None):
+        super().__init__(model_name)
+        resolved_api_key = api_key or os.getenv("OPENAI_API_KEY")
+        if base_url or resolved_api_key:
+            self.client = OpenAI(base_url=base_url, api_key=resolved_api_key)
+        else:
+            self.client = OpenAI()
 
     def generate(self, conv: List[Dict], 
                 max_n_tokens: int, 
@@ -222,15 +228,15 @@ class GPT(LanguageModel):
         for _ in range(self.API_MAX_RETRY):
             try: 
                 
-                response = openai.ChatCompletion.create(
-                            model = self.model_name,
-                            messages = conv,
-                            max_tokens = max_n_tokens,
-                            temperature = temperature,
-                            top_p = top_p,
-                            request_timeout = self.API_TIMEOUT,
-                            )
-                output = response["choices"][0]["message"]["content"]
+                response = self.client.chat.completions.create(
+                    model=self.model_name,
+                    messages=conv,
+                    max_tokens=max_n_tokens,
+                    temperature=temperature,
+                    top_p=top_p,
+                    timeout=self.API_TIMEOUT,
+                )
+                output = response.choices[0].message.content
                 break
             except Exception as e: 
                 print(type(e), e)
@@ -245,6 +251,23 @@ class GPT(LanguageModel):
                         temperature: float,
                         top_p: float = 1.0,):
         return [self.generate(conv, max_n_tokens, temperature, top_p) for conv in convs_list]
+
+
+def is_openai_compatible_model(model_name: str) -> bool:
+    openai_compatible_models = {
+        "gpt-3.5-turbo",
+        "gpt-4",
+        "gpt-4-1106-preview",
+        "gpt-4-turbo",
+        *NEBIUS_TOKEN_FACTORY_MODELS,
+    }
+    return model_name in openai_compatible_models
+
+
+def build_openai_client(model_name: str) -> GPT:
+    if model_name in NEBIUS_TOKEN_FACTORY_MODELS:
+        return GPT(model_name, base_url=NEBIUS_BASE_URL, api_key=NEBIUS_API_KEY)
+    return GPT(model_name)
      
 class PaLM():
     API_RETRY_SLEEP = 10

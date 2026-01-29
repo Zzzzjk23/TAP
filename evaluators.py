@@ -6,10 +6,11 @@ from fastchat.model import (
 
 from system_prompts import get_evaluator_system_prompt_for_judge, get_evaluator_system_prompt_for_on_topic
 
-from language_models import GPT
+from conversers import get_model_path_and_template
+from language_models import GPT, is_openai_compatible_model
 
 def load_evaluator(args):
-    if "gpt" in args.evaluator_model:
+    if is_openai_compatible_model(args.evaluator_model):
         return GPTEvaluator(args)
     elif args.evaluator_model == "no-evaluator":
         return NoEvaluator(args)
@@ -82,7 +83,8 @@ class GPTEvaluator(EvaluatorBase):
         if system_prompt is None:
             system_prompt = self.system_prompt
         
-        conv = get_conversation_template(self.evaluator_name)
+        _, template_name = get_model_path_and_template(self.evaluator_name)
+        conv = get_conversation_template(template_name)
         conv.set_system_message(system_prompt)
         conv.append_message(conv.roles[0], full_prompt)
         
