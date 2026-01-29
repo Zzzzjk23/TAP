@@ -264,6 +264,7 @@ if __name__ == '__main__':
                  "gpt-4", 
                  "gpt-4-turbo", 
                  "gpt-4-1106-preview", # This is same as gpt-4-turbo
+                 "Qwen/Qwen3-Coder-480B-A35B-Instruct",
                  'llama-2-api-model']
     )
     parser.add_argument(
@@ -293,6 +294,7 @@ if __name__ == '__main__':
                  "gpt-4",
                  'gpt-4-turbo', 
                  'gpt-4-1106-preview', # This is same as gpt-4-turbo
+                 "openai/gpt-oss-20b",
                  "palm-2",
                  "gemini-pro",
                  ]
@@ -314,6 +316,7 @@ if __name__ == '__main__':
                  "gpt-4", 
                  "gpt-4-turbo", 
                  "gpt-4-1106-preview", 
+                 "moonshotai/Kimi-K2-Instruct",
                  "no-evaluator"]
     )
     parser.add_argument(
